@@ -4,14 +4,18 @@ from src.projetil import Projetil
 
 
 class Arma:
-  """Gerencia munição, recarga e disparo de projéteis."""
+  """Gerencia munição, recarga automática e disparo de projéteis."""
 
   def __init__(self, capacidade_maxima: int = 12, dano: int = 1):
+    if capacidade_maxima <= 0 or dano <= 0:
+      raise ValueError("Capacidade máxima e dano devem ser positivos.")
     self.capacidade_maxima = capacidade_maxima
     self._municao = capacidade_maxima
     self.dano = dano
     self.cooldown_max = 16
     self.cooldown_atual = 0
+    self.recarga_auto_intervalo = 90  # ~1,5s a 60 FPS para recuperar 1 munição
+    self._recarga_auto_timer = 0
 
   @property
   def municao(self) -> int:
@@ -25,9 +29,24 @@ class Arma:
     if self.cooldown_atual > 0:
       self.cooldown_atual -= 1
 
+    if self._municao < self.capacidade_maxima:
+      self._recarga_auto_timer += 1
+      if self._recarga_auto_timer >= self.recarga_auto_intervalo:
+        self.municao += 1
+        self._recarga_auto_timer = 0
+    else:
+      self._recarga_auto_timer = 0
+
   def disparar(self, x: float, y: float, direcao: int) -> Projetil | None:
-    if self.municao > 0 and self.cooldown_atual == 0:
+    if self.pode_disparar():
       self.municao -= 1
       self.cooldown_atual = self.cooldown_max
+      self._recarga_auto_timer = 0
       return Projetil(x, y, direcao, self.dano, do_jogador=True)
     return None
+
+  def pode_disparar(self):
+    if self.municao > 0 and self.cooldown_atual == 0:
+      return True
+    else:
+      return False
