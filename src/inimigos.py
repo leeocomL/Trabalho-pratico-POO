@@ -13,6 +13,7 @@ from src.config import (
     COR_VERMELHO,
     COR_ZUMBI,
     COR_AMARELO,
+    COR_FLECHA_INIMIGA,
     COR_FUNDO,
     GRAVIDADE,
     LARGURA,
@@ -115,6 +116,35 @@ class ZumbiSaltador(Inimigo):
       self.timer_pulo = random.randint(60, 110)
     self.aplicar_gravidade_basica()
 
+  def desenhar(self, tela: pygame.Surface):
+    """Desenha a Coxinha Saltitante (gota/triângulo arredondado dourado)."""
+    r = self.rect
+    cor = COR_BRANCO if self.piscar_dano > 0 else self.cor
+    if self.piscar_dano > 0:
+      self.piscar_dano -= 1
+    raio = r.width // 2
+    centro_base = (r.centerx, r.bottom - raio)
+    contorno = (120, 70, 15)
+    ponta = (r.centerx, r.top)
+    pontos = [ponta, (r.left, centro_base[1]), (r.right, centro_base[1])]
+    pygame.draw.polygon(tela, cor, pontos)
+    pygame.draw.circle(tela, cor, centro_base, raio)
+    pygame.draw.polygon(tela, contorno, pontos, 2)
+    pygame.draw.circle(tela, contorno, centro_base, raio, 2)
+    pygame.draw.circle(
+        tela, COR_AMARELO, (r.centerx - raio // 2, centro_base[1] - 4), 3
+    )
+
+    olhar = 2 if self.alvo.x > self.x else -2
+    for dx in (-6, 6):
+      pygame.draw.circle(
+          tela, COR_BRANCO, (r.centerx + dx, centro_base[1] + 2), 4
+      )
+      pygame.draw.circle(
+          tela, COR_FUNDO, (r.centerx + dx + olhar, centro_base[1] + 2), 2
+      )
+    self.desenhar_barra_vida(tela)    
+
 
 class ArqueiroMaldito(Inimigo):
   """Inimigo à distância que mantém afastamento e dispara flechas."""
@@ -158,35 +188,41 @@ class ArqueiroMaldito(Inimigo):
       self.cooldown_tiro = 110  
 
   def desenhar(self, tela: pygame.Surface):
-    """Desenha a Coxinha Saltitante (gota/triângulo arredondado dourado)."""
+    """Desenha a Batata Frita Atiradora (caixinha vermelha + palitos)."""
     r = self.rect
-    cor = COR_BRANCO if self.piscar_dano > 0 else self.cor
+    cor_palito = COR_BRANCO if self.piscar_dano > 0 else COR_FLECHA_INIMIGA
+    cor_caixa = COR_BRANCO if self.piscar_dano > 0 else self.cor
     if self.piscar_dano > 0:
       self.piscar_dano -= 1
-    raio = r.width // 2
-    centro_base = (r.centerx, r.bottom - raio)
-    contorno = (120, 70, 15)
-    ponta = (r.centerx, r.top)
-    pontos = [ponta, (r.left, centro_base[1]), (r.right, centro_base[1])]
-    pygame.draw.polygon(tela, cor, pontos)
-    pygame.draw.circle(tela, cor, centro_base, raio)
-    pygame.draw.polygon(tela, contorno, pontos, 2)
-    pygame.draw.circle(tela, contorno, centro_base, raio, 2)
-    pygame.draw.circle(
-        tela, COR_AMARELO, (r.centerx - raio // 2, centro_base[1] - 4), 3
+
+    n = 5
+    passo = (r.width - 6) / (n - 1)
+    for i in range(n):
+      altura_palito = 20 if i % 2 == 0 else 14
+      px = int(r.left + 1 + i * passo)
+      pygame.draw.rect(
+          tela, cor_palito, (px, r.top, 4, altura_palito), border_radius=1
+      )
+
+    caixa = pygame.Rect(r.left, r.top + 14, r.width, r.height - 14)
+    pygame.draw.rect(tela, cor_caixa, caixa, border_radius=4)
+    pygame.draw.rect(tela, COR_FLECHA_INIMIGA, caixa, 2, border_radius=4)
+    pygame.draw.rect(
+        tela, COR_FLECHA_INIMIGA, (caixa.left, caixa.top + 6, caixa.width, 4)
     )
 
     olhar = 2 if self.alvo.x > self.x else -2
     for dx in (-6, 6):
       pygame.draw.circle(
-          tela, COR_BRANCO, (r.centerx + dx, centro_base[1] + 2), 4
+          tela, COR_BRANCO, (caixa.centerx + dx, caixa.centery + 6), 4
       )
       pygame.draw.circle(
-          tela, COR_FUNDO, (r.centerx + dx + olhar, centro_base[1] + 2), 2
+          tela, COR_FUNDO, (caixa.centerx + dx + olhar, caixa.centery + 6), 2
       )
     self.desenhar_barra_vida(tela)
 
-    
+
+
 class CavaleiroEscudeiro(Inimigo):
   """Inimigo pesado com alta resistência e dano elevado."""
 
