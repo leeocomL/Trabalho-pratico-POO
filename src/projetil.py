@@ -16,8 +16,9 @@ class Projetil(Entidade):
       dano: int,
       do_jogador: bool = True,
   ):
-    super().__init__(x, y, largura=18, altura=6, velocidade=11.0)
-    self.direcao_x = direcao_x
+    velocidade = 11.0 if do_jogador else 8.5
+    super().__init__(x, y, largura=18, altura=8, velocidade=velocidade)
+    self.direcao_x = 1 if direcao_x >= 0 else -1
     self.dano = dano
     self.do_jogador = do_jogador
 
@@ -27,5 +28,15 @@ class Projetil(Entidade):
       self.ativo = False
 
   def desenhar(self, tela: pygame.Surface):
-    cor = COR_FLECHA_JOGADOR if self.do_jogador else COR_FLECHA_INIMIGA
-    pygame.draw.rect(tela, cor, self.rect, border_radius=3)
+    rect = self.rect
+    if self.do_jogador:
+      # Semente/florete do Snoop Brócolis com rastro verde e ponta brilhante
+      rastro_x = rect.left - 5 if self.direcao_x == 1 else rect.right - 3
+      pygame.draw.ellipse(tela, (50, 210, 100), (rastro_x, rect.top + 1, 8, rect.height - 2))
+      pygame.draw.ellipse(tela, COR_FLECHA_JOGADOR, rect)
+      ponta_x = rect.right - 3 if self.direcao_x == 1 else rect.left + 3
+      pygame.draw.circle(tela, (240, 255, 255), (ponta_x, rect.centery), 3)
+    else:
+      # Palito de batata frita / óleo quente dos inimigos
+      pygame.draw.rect(tela, COR_FLECHA_INIMIGA, rect, border_radius=3)
+      pygame.draw.rect(tela, (190, 110, 20), rect, 2, border_radius=3)
