@@ -12,6 +12,8 @@ from src.config import (
     COR_FURIA,
     COR_VERMELHO,
     COR_ZUMBI,
+    COR_AMARELO,
+    COR_FUNDO,
     GRAVIDADE,
     LARGURA,
 )
@@ -153,8 +155,38 @@ class ArqueiroMaldito(Inimigo):
           self.x + 10, self.y + 18, direcao, dano=1, do_jogador=False
       )
       self.lista_entidades.append(flecha)
-      self.cooldown_tiro = 110    
+      self.cooldown_tiro = 110  
 
+  def desenhar(self, tela: pygame.Surface):
+    """Desenha a Coxinha Saltitante (gota/triângulo arredondado dourado)."""
+    r = self.rect
+    cor = COR_BRANCO if self.piscar_dano > 0 else self.cor
+    if self.piscar_dano > 0:
+      self.piscar_dano -= 1
+    raio = r.width // 2
+    centro_base = (r.centerx, r.bottom - raio)
+    contorno = (120, 70, 15)
+    ponta = (r.centerx, r.top)
+    pontos = [ponta, (r.left, centro_base[1]), (r.right, centro_base[1])]
+    pygame.draw.polygon(tela, cor, pontos)
+    pygame.draw.circle(tela, cor, centro_base, raio)
+    pygame.draw.polygon(tela, contorno, pontos, 2)
+    pygame.draw.circle(tela, contorno, centro_base, raio, 2)
+    pygame.draw.circle(
+        tela, COR_AMARELO, (r.centerx - raio // 2, centro_base[1] - 4), 3
+    )
+
+    olhar = 2 if self.alvo.x > self.x else -2
+    for dx in (-6, 6):
+      pygame.draw.circle(
+          tela, COR_BRANCO, (r.centerx + dx, centro_base[1] + 2), 4
+      )
+      pygame.draw.circle(
+          tela, COR_FUNDO, (r.centerx + dx + olhar, centro_base[1] + 2), 2
+      )
+    self.desenhar_barra_vida(tela)
+
+    
 class CavaleiroEscudeiro(Inimigo):
   """Inimigo pesado com alta resistência e dano elevado."""
 
