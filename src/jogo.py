@@ -22,6 +22,12 @@ class Jogo:
   """Compõe jogador, fase e placar; telas de apresentação pausam a simulação."""
 
   ITENS_MENU = ('Entrar na pista', 'Como jogar', 'Ajustes', 'Sair')
+  BOTAO_INFINITO = pygame.Rect(225, 266, 510, 44)
+  DIFICULDADES = (
+      ('facil', 'Fácil', 'Salada Light — ritmo tranquilo'),
+      ('normal', 'Normal', 'Pista Quente — equilíbrio ideal'),
+      ('dificil', 'Difícil', 'Fritura Extrema — inimigos no talo!'),
+  )
 
   def __init__(self):
     pygame.init()
@@ -35,6 +41,7 @@ class Jogo:
     self.cenario = CenarioBalada()
     self.movimento_reduzido = False
     self.selecao = 0
+    self.dificuldade = 'normal'
     self.rodando = True
     self.estado = 'menu'
     self.reiniciar()
@@ -43,11 +50,30 @@ class Jogo:
     self.plataformas = [Plataforma(140, 340, 210), Plataforma(610, 340, 210),
                         Plataforma(370, 230, 220)]
     self.arma = Arma(capacidade_maxima=12, dano=1)
+    self.arma.configurar_dificuldade(self.dificuldade)
     self.jogador = Jogador(x=450, y=380, arma=self.arma, plataformas=self.plataformas)
     self.placar = Placar('Snoop Brócolis')
-    self.fase = Fase(1, self.jogador, self.plataformas)
+    self.fase = Fase(1, self.jogador, self.plataformas, dificuldade=self.dificuldade)
     self.fim_de_jogo = False
+    self.vitoria = False
+    self.modo_infinito = False
     self.vitoria_onda_timer = 0
+    self.aviso_booster_titulo = ''
+    self.aviso_booster_desc = ''
+    self.aviso_booster_timer = 0
+
+  def _continuar_modo_infinito(self):
+    self.vitoria = False
+    self.fim_de_jogo = False
+    self.modo_infinito = True
+    nova_onda = self.fase.numero_onda + 1
+    self.jogador.vida = self.jogador.vida_maxima
+    self.arma.municao = self.arma.capacidade_maxima
+    ciclo = (nova_onda - 1) // 3 + 1
+    self.aviso_booster_titulo = f'MODO INFINITO — CICLO {ciclo}!'
+    self.aviso_booster_desc = 'Ondas mais difíceis: inimigos mais fortes e mais rápidos!'
+    self.aviso_booster_timer = 150
+    self.fase = Fase(nova_onda, self.jogador, self.plataformas, dificuldade=self.dificuldade)
 
   def verificar_colisoes(self):
     projeteis = [e for e in self.fase.entidades if isinstance(e, Projetil) and e.ativo]
@@ -76,6 +102,9 @@ class Jogo:
 
   def _retangulos_menu(self):
     return [pygame.Rect(64, 278 + i * 47, 318, 39) for i in range(4)]
+
+  def _retangulos_dificuldade(self):
+    return [pygame.Rect(482 + i * 139, 108, 130, 34) for i in range(3)]
 
   def _selecionar_menu(self):
     if self.selecao == 0:
@@ -108,10 +137,17 @@ class Jogo:
             self.selecao = i
             self._selecionar_menu()
             break
+        else:
+          for (chave, _, _), r in zip(self.DIFICULDADES, self._retangulos_dificuldade()):
+            if r.collidepoint(evento.pos):
+              self.dificuldade = chave
+              break
       elif self.estado == 'ajustes' and pygame.Rect(241, 250, 478, 58).collidepoint(evento.pos):
         self.movimento_reduzido = not self.movimento_reduzido
       elif self.estado in ('ajuda', 'ajustes') and pygame.Rect(380, 432, 200, 40).collidepoint(evento.pos):
         self.estado = 'menu'
+      elif self.estado == 'jogando' and self.vitoria and self.BOTAO_INFINITO.collidepoint(evento.pos):
+        self._continuar_modo_infinito()
       return
     if evento.type != pygame.KEYDOWN:
       return
@@ -121,6 +157,12 @@ class Jogo:
         self.selecao = (self.selecao + 1) % 4
       elif tecla in (pygame.K_UP, pygame.K_w):
         self.selecao = (self.selecao - 1) % 4
+      elif tecla in (pygame.K_LEFT, pygame.K_a):
+        chaves = [d[0] for d in self.DIFICULDADES]
+        self.dificuldade = chaves[(chaves.index(self.dificuldade) - 1) % len(chaves)]
+      elif tecla in (pygame.K_RIGHT, pygame.K_d):
+        chaves = [d[0] for d in self.DIFICULDADES]
+        self.dificuldade = chaves[(chaves.index(self.dificuldade) + 1) % len(chaves)]
       elif tecla in (pygame.K_RETURN, pygame.K_SPACE):
         self._selecionar_menu()
       elif tecla == pygame.K_ESCAPE:
@@ -139,7 +181,9 @@ class Jogo:
         self.estado = 'menu'
       return
     if self.fim_de_jogo:
-      if tecla == pygame.K_r:
+      if self.vitoria and tecla in (pygame.K_RETURN, pygame.K_c):
+        self._continuar_modo_infinito()
+      elif tecla == pygame.K_r:
         self.reiniciar()
         self.estado = 'jogando'
       elif tecla in (pygame.K_ESCAPE, pygame.K_m):
@@ -169,6 +213,8 @@ class Jogo:
   def atualizar(self):
     if self.estado != 'jogando' or self.fim_de_jogo:
       return
+    if self.aviso_booster_timer > 0:
+      self.aviso_booster_timer -= 1
     # Contrato de POO: despacho polimórfico, sem testar tipos neste laço.
     for e in self.fase.entidades:
       e.atualizar()
@@ -180,10 +226,26 @@ class Jogo:
       self.vitoria_onda_timer += 1
       if self.vitoria_onda_timer > 60:
         self.vitoria_onda_timer = 0
+        if self.fase.numero_onda == 3 and not self.modo_infinito:
+          self.vitoria = True
+          self.fim_de_jogo = True
+          return
+        if self.fase.numero_onda % 3 == 0:
+          self._continuar_modo_infinito()
+          return
         nova_onda = self.fase.numero_onda + 1
-        self.jogador.vida += 1
+        etapa = ((nova_onda - 1) % 3) + 1
+        if etapa == 3:
+          self.jogador.vida = self.jogador.vida_maxima
+        else:
+          self.jogador.vida += 1
+        if nova_onda in (2, 3):
+          booster = self.arma.aplicar_booster(nova_onda)
+          if booster:
+            self.aviso_booster_titulo, self.aviso_booster_desc = booster
+            self.aviso_booster_timer = 150
         self.arma.municao = self.arma.capacidade_maxima
-        self.fase = Fase(nova_onda, self.jogador, self.plataformas)
+        self.fase = Fase(nova_onda, self.jogador, self.plataformas, dificuldade=self.dificuldade)
 
   def _desenhar_menu(self):
     s = self.tela
@@ -201,6 +263,19 @@ class Jogo:
             (23, 28, 21) if ativo else COR_BRANCO)
       if ativo:
         texto(s, '>', (r.right - 25, r.y + 9), 18, (23, 28, 21))
+    painel(s, (466, 68, 440, 108), (66, 48, 87), (23, 17, 38), 14)
+    texto(s, 'DIFICULDADE   (← / → ou clique)', (686, 88), 12, COR_BORDA_CHAO, True)
+    cores_dif = {'facil': COR_JOGADOR, 'normal': COR_ZUMBI, 'dificil': COR_VERMELHO}
+    desc_ativa = ''
+    for (chave, rotulo, desc), r in zip(self.DIFICULDADES, self._retangulos_dificuldade()):
+      selecionada = chave == self.dificuldade
+      cor_dif = cores_dif[chave]
+      painel(s, r, cor_dif if selecionada else (55, 42, 73),
+             cor_dif if selecionada else (30, 23, 45), 8)
+      texto(s, rotulo, r.center, 15, (23, 28, 21) if selecionada else COR_BRANCO, True)
+      if selecionada:
+        desc_ativa = desc
+    texto(s, desc_ativa, (686, 158), 12, COR_TEXTO_SUAVE, True)
     t = 0 if self.movimento_reduzido else pygame.time.get_ticks()
     desenhar_personagem(s, 'brocolis', pygame.Rect(543, 280, 139, 160), tempo=t)
     desenhar_personagem(s, 'coxinha', pygame.Rect(746, 324, 79, 105), -1, tempo=t)
@@ -260,8 +335,20 @@ class Jogo:
     overlay = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
     overlay.fill((13, 10, 24, 205))
     s.blit(overlay, (0, 0))
-    painel(s, (200, 155, 560, 230), (91, 61, 112), (29, 22, 45), 20)
-    if self.fim_de_jogo:
+    if self.vitoria:
+      painel(s, (170, 120, 620, 290), COR_JOGADOR, (29, 22, 45), 20)
+      texto(s, 'PISTA SALVA — VOCÊ VENCEU!', (480, 152), 13, COR_JOGADOR, True)
+      texto(s, 'Don Frituras derrotado!', (480, 194), 32, COR_BRANCO, True)
+      texto(s, f'{self.placar.pontuacao} pontos   /   {self.placar.celulas} frituras vencidas',
+            (480, 234), 15, COR_TEXTO_SUAVE, True)
+      painel(s, self.BOTAO_INFINITO, COR_MAGENTA, (48, 24, 62), 10)
+      texto(s, 'Enter   Recomeçar ciclo mais difícil (Modo Infinito)', (480, 288), 15, COR_BRANCO, True)
+      texto(s, 'R   Jogar do zero     |     Esc   Voltar ao menu', (480, 342), 14, COR_JOGADOR, True)
+      prox_ciclo = (self.fase.numero_onda // 3) + 1
+      texto(s, f'Próximo desafio: Ciclo {prox_ciclo} (Onda {self.fase.numero_onda + 1})',
+            (480, 378), 12, COR_TEXTO_SUAVE, True)
+    elif self.fim_de_jogo:
+      painel(s, (200, 155, 560, 230), (91, 61, 112), (29, 22, 45), 20)
       texto(s, 'FIM DE FESTA', (480, 193), 13, COR_VERMELHO, True)
       texto(s, 'A pista te derrubou.', (480, 237), 32, COR_BRANCO, True)
       texto(s, f'{self.placar.pontuacao} pontos   /   {self.placar.celulas} frituras vencidas',
@@ -269,6 +356,7 @@ class Jogo:
       texto(s, 'R   Bora de novo?', (480, 324), 20, COR_JOGADOR, True)
       texto(s, 'Esc   Voltar ao menu', (480, 356), 13, COR_TEXTO_SUAVE, True)
     else:
+      painel(s, (200, 155, 560, 230), (91, 61, 112), (29, 22, 45), 20)
       texto(s, 'DÁ UM RESPIRO', (480, 197), 13, COR_BORDA_CHAO, True)
       texto(s, 'A pista espera.', (480, 248), 34, COR_BRANCO, True)
       texto(s, 'Enter ou Esc   Continuar', (480, 309), 20, COR_JOGADOR, True)
@@ -288,6 +376,11 @@ class Jogo:
       if self.vitoria_onda_timer > 0 and not self.fim_de_jogo:
         painel(self.tela, (330, 145, 300, 48), COR_JOGADOR)
         texto(self.tela, 'Pista liberada!', (480, 169), 23, COR_JOGADOR, True)
+      if self.aviso_booster_timer > 0 and not self.fim_de_jogo:
+        cor_borda = COR_MAGENTA if self.fase.numero_onda >= 3 else COR_JOGADOR
+        painel(self.tela, (220, 112, 520, 68), cor_borda, (23, 17, 38), 12)
+        texto(self.tela, f'BOOSTER ATIVADO: {self.aviso_booster_titulo}', (480, 134), 19, cor_borda, True)
+        texto(self.tela, self.aviso_booster_desc, (480, 160), 13, COR_BRANCO, True)
       if self.fim_de_jogo or self.estado == 'pausa':
         self._desenhar_overlay()
 

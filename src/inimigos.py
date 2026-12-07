@@ -71,6 +71,13 @@ class Inimigo(Entidade, ABC):
       self.y = CHAO_Y - self.altura
       self.vel_y = 0.0
 
+  def _vel_y_para_alvo(self, origem_x: float, origem_y: float) -> float:
+    dx = (self.alvo.x + self.alvo.largura / 2) - origem_x
+    dy = (self.alvo.y + self.alvo.altura / 2) - origem_y
+    if abs(dy) <= 25:
+      return 0.0
+    return max(-7.5, min(7.5, 8.5 * (dy / max(abs(dx), 80.0))))
+
   def desenhar_barra_vida(self, tela: pygame.Surface):
     if self.vida == self.vida_maxima:
       return
@@ -96,7 +103,7 @@ class ZumbiSaltador(Inimigo):
         y,
         32,
         46,
-        2.6,
+        3.1,
         vida_max=2,
         dano=1,
         pontos=50,
@@ -105,7 +112,7 @@ class ZumbiSaltador(Inimigo):
         lista_entidades=lista_entidades,
     )
     
-    self.timer_pulo = random.randint(45, 90)
+    self.timer_pulo = random.randint(30, 65)
 
   def atualizar(self):
     direcao = 1 if self.alvo.x > self.x else -1
@@ -115,7 +122,7 @@ class ZumbiSaltador(Inimigo):
     if self.timer_pulo <= 0 and self.no_chao:
       self.vel_y = -11.0
       self.no_chao = False
-      self.timer_pulo = random.randint(60, 110)
+      self.timer_pulo = random.randint(35, 70)
     self.aplicar_gravidade_basica()
 
   def desenhar(self, tela: pygame.Surface):
@@ -144,7 +151,7 @@ class ArqueiroMaldito(Inimigo):
         alvo=alvo,
         lista_entidades=lista_entidades,
     )
-    self.cooldown_tiro = random.randint(60, 120)
+    self.cooldown_tiro = random.randint(35, 75)
 
   def atualizar(self):
     distancia_x = self.alvo.x - self.x
@@ -160,11 +167,12 @@ class ArqueiroMaldito(Inimigo):
 
     self.cooldown_tiro -= 1
     if self.cooldown_tiro <= 0:
+      vel_y = self._vel_y_para_alvo(self.x + 10, self.y + 18)
       flecha = Projetil(
-          self.x + 10, self.y + 18, direcao, dano=1, do_jogador=False
+          self.x + 10, self.y + 18, direcao, dano=1, do_jogador=False, vel_y=vel_y
       )
       self.lista_entidades.append(flecha)
-      self.cooldown_tiro = 110  
+      self.cooldown_tiro = 75  
 
   def desenhar(self, tela: pygame.Surface):
     direcao = 1 if self.alvo.x >= self.x else -1
@@ -185,7 +193,7 @@ class CavaleiroEscudeiro(Inimigo):
         y,
         44,
         56,
-        1.1,
+        1.6,
         vida_max=5,
         dano=2,
         pontos=150,
@@ -218,14 +226,14 @@ class ChefeGuardiao(Inimigo):
         88,
         2.0,
         vida_max=20,
-        dano=2,
+        dano=1,
         pontos=1000,
         cor=COR_BOSS,
         alvo=alvo,
         lista_entidades=lista_entidades,
     )
     self.fase_furia = False
-    self.timer_acao = 90
+    self.timer_acao = 70
     self._fonte_titulo = None
 
   def atualizar(self):
@@ -253,6 +261,19 @@ class ChefeGuardiao(Inimigo):
                 self.x + self.largura, self.y + 30, 1, 1, do_jogador=False, estilo="oleo"
             )
         )
+        vel_y = self._vel_y_para_alvo(self.x + self.largura / 2, self.y + 20)
+        if vel_y < 0:
+          self.lista_entidades.append(
+              Projetil(
+                  self.x + self.largura / 2,
+                  self.y + 20,
+                  direcao,
+                  1,
+                  do_jogador=False,
+                  estilo="oleo",
+                  vel_y=vel_y,
+              )
+          )
       elif padrao == "INVOCAR" and self.fase_furia:
         from src.fabrica import FabricaInimigos
 
@@ -265,7 +286,7 @@ class ChefeGuardiao(Inimigo):
               "zumbi", self.x, self.y - 20, self.alvo, self.lista_entidades
           )
           self.lista_entidades.append(servo)
-      self.timer_acao = 55 if self.fase_furia else 90
+      self.timer_acao = 45 if self.fase_furia else 70
 
   def desenhar(self, tela: pygame.Surface):
     direcao = 1 if self.alvo.x >= self.x else -1
