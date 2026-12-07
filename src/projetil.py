@@ -2,12 +2,12 @@
 
 import math
 import pygame
-from src.config import COR_FLECHA_INIMIGA, COR_VERDE, LARGURA
+from src.config import ALTURA, COR_FLECHA_INIMIGA, COR_VERDE, LARGURA
 from src.entidade import Entidade
 
 
 class Projetil(Entidade):
-  """Projétil que se move horizontalmente causando dano ao atingir alvos."""
+  """Projétil que se move causando dano ao atingir alvos."""
 
   _FRAMES_DESPRENDIMENTO = 12
 
@@ -19,12 +19,14 @@ class Projetil(Entidade):
       dano: int,
       do_jogador: bool = True,
       estilo: str | None = None,
+      vel_y: float = 0.0,
   ):
     velocidade = 11.0 if do_jogador else 8.5
     super().__init__(x, y, largura=18, altura=8, velocidade=velocidade)
     self.direcao_x = 1 if direcao_x >= 0 else -1
     self.dano = dano
     self.do_jogador = do_jogador
+    self.vel_y = float(vel_y)
     if estilo is not None:
       self.estilo = estilo
     elif do_jogador:
@@ -35,14 +37,20 @@ class Projetil(Entidade):
 
   def atualizar(self):
     self._idade += 1
-    velocidade_atual = self.velocidade
+    fator = 1.0
     # Bolha de óleo começa devagar enquanto se desprende do corpo e depois acelera
     if self.estilo == "oleo" and self._idade < self._FRAMES_DESPRENDIMENTO:
       progresso = self._idade / self._FRAMES_DESPRENDIMENTO
-      velocidade_atual = self.velocidade * (0.18 + 0.42 * progresso)
+      fator = 0.18 + 0.42 * progresso
 
-    self.x += velocidade_atual * self.direcao_x
-    if self.x < -50 or self.x > LARGURA + 50:
+    self.x += self.velocidade * fator * self.direcao_x
+    self.y += self.vel_y * fator
+    if (
+        self.x < -50
+        or self.x > LARGURA + 50
+        or self.y < -50
+        or self.y > ALTURA + 50
+    ):
       self.ativo = False
 
   def desenhar(self, tela: pygame.Surface):

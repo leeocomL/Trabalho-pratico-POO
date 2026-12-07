@@ -12,10 +12,22 @@ class Arma:
     self.capacidade_maxima = capacidade_maxima
     self._municao = capacidade_maxima
     self.dano = dano
-    self.cooldown_max = 16
+    self.cooldown_max = 15
     self.cooldown_atual = 0
-    self.recarga_auto_intervalo = 90  # ~1,5s a 60 FPS para recuperar 1 munição
+    self.recarga_auto_intervalo = 68  # ~1,1s a 60 FPS para recuperar 1 munição
     self._recarga_auto_timer = 0
+
+  def configurar_dificuldade(self, dificuldade: str):
+    """Ajusta cadência e recarga iniciais da Onda 1 conforme a dificuldade."""
+    if dificuldade == "facil":
+      self.cooldown_max = 12
+      self.recarga_auto_intervalo = 50
+    elif dificuldade == "dificil":
+      self.cooldown_max = 18
+      self.recarga_auto_intervalo = 80
+    else:
+      self.cooldown_max = 15
+      self.recarga_auto_intervalo = 68
 
   @property
   def municao(self) -> int:
@@ -41,8 +53,26 @@ class Arma:
     if self.pode_disparar():
       self.municao -= 1
       self.cooldown_atual = self.cooldown_max
-      self._recarga_auto_timer = 0
       return Projetil(x, y, direcao, self.dano, do_jogador=True)
+    return None
+
+  def aplicar_booster(self, onda: int) -> tuple[str, str] | None:
+    """Evolui dano, cadência e recarga conforme a onda avança."""
+    if onda == 2:
+      self.dano = 1
+      self.cooldown_max = 11
+      self.recarga_auto_intervalo = 48
+      self.municao = self.capacidade_maxima
+      return ("SHOT DE CLOROFILA!", "Booster Onda 2: Tiro rápido e recarga turbo!")
+    if onda >= 3:
+      self.dano = 2
+      self.cooldown_max = 10
+      self.recarga_auto_intervalo = 40
+      self.municao = self.capacidade_maxima
+      return (
+          "ERVA PROIBIDA!",
+          "Booster final: Dano x2 + Vida cheia contra Don Frituras!",
+      )
     return None
 
   def pode_disparar(self):
