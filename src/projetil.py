@@ -32,7 +32,7 @@ class Projetil(Entidade):
     if self.do_jogador:
       # Semente/florete do Snoop Brócolis com rastro verde e ponta brilhante
       rastro_x = rect.left - 5 if self.direcao_x == 1 else rect.right - 3
-      pygame.draw.ellipse(tela, (50, 210, 100), (rastro_x, rect.top + 1, 8, rect.height - 2))
+      pygame.draw.ellipse(tela, (46, 112, 55), (rastro_x, rect.top + 1, 8, rect.height - 2))
       pygame.draw.ellipse(tela, COR_FLECHA_JOGADOR, rect)
       ponta_x = rect.right - 3 if self.direcao_x == 1 else rect.left + 3
       pygame.draw.circle(tela, (240, 255, 255), (ponta_x, rect.centery), 3)

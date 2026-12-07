@@ -1,10 +1,10 @@
 """Classe Jogador com movimento, pulo, esquiva e ataque de espada."""
 import pygame
+from src.visual import desenhar_personagem
+from src.config import COR_FLECHA_JOGADOR
 from src.arma import Arma
 from src.config import (
     CHAO_Y,
-    COR_AMARELO,
-    COR_CACHECOL,
     COR_JOGADOR,
     GRAVIDADE,
     LARGURA,
@@ -118,53 +118,16 @@ class Jogador(Entidade):
 
   def desenhar(self, tela: pygame.Surface):
     if self.invencivel_timer > 0 and (self.invencivel_timer // 3) % 2 == 0:
-        return
-    
-    cachecol_x = (
-        self.x - 10
-        if self.direcao == 1
-        else self.x + self.largura - 4)
-
-    pygame.draw.rect(
-        tela,
-        COR_CACHECOL,
-        (int(cachecol_x), int(self.y + 8), 14, 8),
-        border_radius=3,
-    )
-
-    pygame.draw.rect(
-        tela,
-        (40, 50, 75),
-        self.rect,
-        border_radius=6,
-    )
-    pygame.draw.rect(
-        tela,
-        COR_JOGADOR,
-        self.rect,
-        2,
-        border_radius=6,
-    )
-    pygame.draw.circle(
-        tela,
-        COR_JOGADOR,
-        (
-            int(self.x + self.largura // 2),
-            int(self.y + 12),
-        ),
-        9,
-    )
+      return
+    if self.dash_timer > 0:
+      # Rastro curto atrás do deslocamento, sem criar outra hitbox.
+      for distancia in (12, 23):
+        rastro = self.rect.move(-self.direcao * distancia, 0)
+        pygame.draw.ellipse(tela, (36, 78, 68), rastro)
+    desenhar_personagem(tela, 'brocolis', self.rect, self.direcao)
     if self.ataque_corpo_timer > 0:
-        espada_x = (
-            self.x + self.largura
-            if self.direcao == 1
-            else self.x - 42
-        )
-        pygame.draw.arc(
-            tela,
-            COR_AMARELO,
-            (int(espada_x), int(self.y + 4), 42, 40),
-            0,
-            3.14,
-            4,
-        )
+      x = self.x + self.largura if self.direcao == 1 else self.x - 42
+      area = pygame.Rect(int(x), int(self.y + 4), 42, 40)
+      inicio, fim = (-1.4, 1.4) if self.direcao == 1 else (1.74, 4.54)
+      pygame.draw.arc(tela, COR_FLECHA_JOGADOR, area, inicio, fim, 5)
+      pygame.draw.arc(tela, COR_JOGADOR, area.inflate(-9, -7), inicio, fim, 2)
