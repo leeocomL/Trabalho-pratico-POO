@@ -2,7 +2,7 @@
 
 from src.entidade import Entidade
 
-from src.config import COR_BORDA_CHAO, COR_CHAO
+from src.config import COR_BORDA_CHAO, COR_CHAO, COR_CONTORNO, COR_MAGENTA
 
 import pygame as py
 
@@ -19,5 +19,10 @@ class Plataforma(Entidade):
 
 
   def desenhar(self, tela: py.Surface):
-    py.draw.rect(tela, COR_CHAO, self.rect, border_radius = 4)
-    py.draw.rect(tela, COR_BORDA_CHAO, (self.x, self.y, self.largura, 4), border_radius = 2)
+    r = self.rect
+    py.draw.rect(tela, COR_CONTORNO, r.move(0, 4), border_radius=5)
+    py.draw.rect(tela, COR_CHAO, r, border_radius=5)
+    py.draw.rect(tela, (68, 46, 89), r, 1, border_radius=5)
+    py.draw.line(tela, COR_BORDA_CHAO, (r.left + 3, r.top), (r.right - 3, r.top), 3)
+    for x in range(r.left + 14, r.right - 8, 23):
+      py.draw.rect(tela, COR_MAGENTA, (x, r.bottom - 6, 8, 2), border_radius=1)
