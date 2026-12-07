@@ -246,11 +246,11 @@ class ChefeGuardiao(Inimigo):
         self.no_chao = False
       elif padrao == "RAJADA":
         self.lista_entidades.append(
-            Projetil(self.x, self.y + 30, -1, 1, do_jogador=False)
+            Projetil(self.x, self.y + 30, -1, 1, do_jogador=False, estilo="oleo")
         )
         self.lista_entidades.append(
             Projetil(
-                self.x + self.largura, self.y + 30, 1, 1, do_jogador=False
+                self.x + self.largura, self.y + 30, 1, 1, do_jogador=False, estilo="oleo"
             )
         )
       elif padrao == "INVOCAR" and self.fase_furia:
