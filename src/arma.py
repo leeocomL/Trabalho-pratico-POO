@@ -45,13 +45,15 @@ class Arma:
       return Projetil(x, y, direcao, self.dano, do_jogador=True)
     return None
 
-  def recarregar(self, quantidade: int):
-    if quantidade <= 0:
-      raise ValueError("Quantidade de munição deve ser positiva.")
-    self.municao += quantidade
-
   def pode_disparar(self):
     if self.municao > 0 and self.cooldown_atual == 0:
       return True
     else:
       return False
+
+
+  def recarregar(self, quantidade: int):
+    if quantidade <= 0:
+      raise ValueError("Quantidade de munição deve ser positiva.")
+    self.municao += quantidade
+    
